@@ -1,0 +1,36 @@
+﻿services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: flyoo-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: flyoo
+      POSTGRES_USER: flyoo_user
+      POSTGRES_PASSWORD: flyoo_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U flyoo_user -d flyoo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    container_name: flyoo-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
+  redisdata:
