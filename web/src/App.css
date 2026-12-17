@@ -938,3 +938,23 @@
     padding: 12px;
   }
 }
+
+.backend-status {
+  position: fixed;
+  bottom: 12px;
+  right: 15px;
+  font-size: 12px;
+  padding: 8px 12px;
+  border-radius: 20px;
+  background: #151016;
+  border: 1px solid #333;
+  z-index: 1000;
+}
+
+.backend-status.connected {
+  color: #4ade80;
+}
+
+.backend-status.disconnected {
+  color: #f87171;
+}

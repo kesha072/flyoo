@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { checkBackendHealth, sendChatMessage } from './services/api'
 import './App.css'
 
 type Message = {
@@ -13,16 +14,33 @@ type Chat = {
 }
 
 const suggestions = [
-  { icon: '🥬', title: 'Fresh vegetables', prompt: 'Find fresh vegetables near me' },
-  { icon: '🍎', title: 'Fruits', prompt: 'Show me fresh fruits' },
-  { icon: '🛒', title: 'Groceries', prompt: 'I need everyday groceries' },
-  { icon: '💰', title: 'Budget shopping', prompt: 'Help me shop under ₹500' },
+  {
+    icon: '🥬',
+    title: 'Fresh vegetables',
+    prompt: 'Find fresh vegetables near me',
+  },
+  {
+    icon: '🍎',
+    title: 'Fruits',
+    prompt: 'Show me fresh fruits',
+  },
+  {
+    icon: '🛒',
+    title: 'Groceries',
+    prompt: 'I need everyday groceries',
+  },
+  {
+    icon: '💰',
+    title: 'Budget shopping',
+    prompt: 'Help me shop under ₹500',
+  },
 ]
 
 function App() {
   const [input, setInput] = useState('')
   const [messages, setMessages] = useState<Message[]>([])
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [backendStatus, setBackendStatus] = useState('Checking...')
 
   const [chatHistory, setChatHistory] = useState<Chat[]>(() => {
     try {
@@ -33,6 +51,13 @@ function App() {
   })
 
   const messagesEndRef = useRef<HTMLDivElement>(null)
+
+  // BACKEND HEALTH CHECK
+  useEffect(() => {
+    checkBackendHealth()
+      .then(() => setBackendStatus('Connected'))
+      .catch(() => setBackendStatus('Disconnected'))
+  }, [])
 
   // AUTO SCROLL
   useEffect(() => {
@@ -46,22 +71,39 @@ function App() {
     localStorage.setItem('flyoo-chats', JSON.stringify(chatHistory))
   }, [chatHistory])
 
-  // SEND MESSAGE
-  const sendMessage = (text = input) => {
-    const message = text.trim()
+  // SEND MESSAGE - SUPPORTS BOTH INPUT AND SUGGESTIONS
+  const sendMessage = async (messageText?: string) => {
+    const trimmedMessage = (messageText ?? input).trim()
 
-    if (!message) return
+    if (!trimmedMessage) return
 
-    setMessages((previous) => [
-      ...previous,
-      { role: 'user', text: message },
-      {
-        role: 'assistant',
-        text: 'Thanks for your message! FLYOO AI shopping assistant is being developed. Product search and local store integration will be connected in the next development phase.',
-      },
-    ])
+    const userMessage: Message = {
+      role: 'user',
+      text: trimmedMessage,
+    }
 
+    setMessages((prev) => [...prev, userMessage])
     setInput('')
+
+    try {
+      const data = await sendChatMessage(trimmedMessage)
+
+      const assistantMessage: Message = {
+        role: 'assistant',
+        text: data.reply,
+      }
+
+      setMessages((prev) => [...prev, assistantMessage])
+    } catch (error) {
+      console.error('Chat API Error:', error)
+
+      const errorMessage: Message = {
+        role: 'assistant',
+        text: 'Sorry! Something went wrong. Please try again.',
+      }
+
+      setMessages((prev) => [...prev, errorMessage])
+    }
   }
 
   // SAVE CURRENT CHAT AND START NEW CHAT
@@ -140,7 +182,6 @@ function App() {
             <span>♡</span> Saved products
           </button>
 
-          {/* RECENT CHATS */}
           <p className="menu-label recent-label">
             RECENT CHATS
           </p>
@@ -165,7 +206,6 @@ function App() {
 
         </div>
 
-        {/* PROFILE */}
         <div className="sidebar-bottom">
           <div className="profile">
 
@@ -186,7 +226,6 @@ function App() {
       {/* MAIN AREA */}
       <main className="main-content">
 
-        {/* TOPBAR */}
         <header className="topbar">
 
           <button
@@ -209,6 +248,7 @@ function App() {
         {messages.length === 0 ? (
 
           /* WELCOME SCREEN */
+
           <section className="welcome-screen">
 
             <div className="welcome-content">
@@ -230,7 +270,8 @@ function App() {
                 make smarter shopping decisions with AI.
               </p>
 
-              {/* PROMPT BOX */}
+              {/* CHAT INPUT */}
+
               <form
                 className="prompt-box"
                 onSubmit={(event) => {
@@ -271,7 +312,8 @@ function App() {
 
               </form>
 
-              {/* SUGGESTIONS */}
+              {/* SHOPPING SUGGESTIONS */}
+
               <div className="suggestions">
 
                 <p>TRY ASKING</p>
@@ -282,6 +324,7 @@ function App() {
                     <button
                       className="suggestion-card"
                       key={item.title}
+                      type="button"
                       onClick={() => sendMessage(item.prompt)}
                     >
                       <span className="suggestion-icon">
@@ -306,6 +349,7 @@ function App() {
         ) : (
 
           /* CHAT SCREEN */
+
           <section className="chat-screen">
 
             <div className="messages-container">
@@ -329,12 +373,12 @@ function App() {
                 </div>
               ))}
 
-              {/* AUTO SCROLL REFERENCE */}
               <div ref={messagesEndRef} />
 
             </div>
 
             {/* CHAT INPUT */}
+
             <form
               className="chat-prompt"
               onSubmit={(event) => {
@@ -373,6 +417,12 @@ function App() {
           </section>
 
         )}
+
+        {/* BACKEND CONNECTION STATUS */}
+
+        <div className={`backend-status ${backendStatus.toLowerCase()}`}>
+          Backend: {backendStatus}
+        </div>
 
       </main>
 
