@@ -1,6 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from sqlalchemy import text
+
+from backend.app.core.db import get_db
 
 app = FastAPI(
     title="FLYOO API",
@@ -34,6 +38,20 @@ def health_check():
         "status": "ok",
         "message": "FLYOO backend is running successfully"
     }
+@app.get("/database-health")
+
+def database_health(db: Session = Depends(get_db)):
+    result = db.execute(
+        text("SELECT current_database()")
+    ).scalar()
+
+    return {
+        "status": "connected",
+        "database": result,
+        "message": "FLYOO PostgreSQL connection successful"
+    }
+
+
 
 
 @app.post("/chat", response_model=ChatResponse)
