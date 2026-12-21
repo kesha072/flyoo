@@ -42,6 +42,10 @@ function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [backendStatus, setBackendStatus] = useState('Checking...')
 
+  // LOCATION STATE
+  const [location, setLocation] = useState('')
+  const [savedLocation, setSavedLocation] = useState('')
+
   const [chatHistory, setChatHistory] = useState<Chat[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('flyoo-chats') || '[]')
@@ -71,7 +75,16 @@ function App() {
     localStorage.setItem('flyoo-chats', JSON.stringify(chatHistory))
   }, [chatHistory])
 
-  // SEND MESSAGE - SUPPORTS BOTH INPUT AND SUGGESTIONS
+  // SAVE MANUAL LOCATION
+  const handleLocationSave = () => {
+    const trimmedLocation = location.trim()
+
+    if (!trimmedLocation) return
+
+    setSavedLocation(trimmedLocation)
+  }
+
+  // SEND MESSAGE
   const sendMessage = async (messageText?: string) => {
     const trimmedMessage = (messageText ?? input).trim()
 
@@ -269,6 +282,51 @@ function App() {
                 Discover local stores, find everyday essentials and
                 make smarter shopping decisions with AI.
               </p>
+
+              {/* LOCATION ENTRY */}
+
+              <div className="location-section">
+
+                <label htmlFor="location-input">
+                  📍 Your shopping location
+                </label>
+
+                <div className="location-input-wrapper">
+
+                  <input
+                    id="location-input"
+                    type="text"
+                    value={location}
+                    onChange={(event) => setLocation(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        handleLocationSave()
+                      }
+                    }}
+                    placeholder="Enter your city, area or address..."
+                  />
+
+                  <button
+                    type="button"
+                    onClick={handleLocationSave}
+                    disabled={!location.trim()}
+                  >
+                    Set Location
+                  </button>
+
+                </div>
+
+                {savedLocation && (
+                  <p className="selected-location">
+                    ✓ Selected location: {savedLocation}
+                  </p>
+                )}
+
+                <p className="location-hint">
+                  You can manually enter your delivery address.
+                </p>
+
+              </div>
 
               {/* CHAT INPUT */}
 
